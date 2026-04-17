@@ -1,0 +1,104 @@
+---
+title: "Troubleshooting Hashnode Cards"
+description: "Solutions for the most common errors when running Hashnode Cards, including missing markers, API errors, permission issues, and stats card problems."
+---
+
+Most issues with Hashnode Cards fall into one of a few categories: an incorrect configuration value, a missing README marker, or a missing workflow permission. Work through the relevant section below to identify and fix the problem.
+
+<AccordionGroup>
+  <Accordion title="No articles were returned from the Hashnode API">
+    The action throws `No articles were returned from the Hashnode API` when the GraphQL query returns an empty post list or an invalid publication.
+
+    Check the following:
+
+    - **`HASHNODE_BLOG_HOST` is set correctly.** The value must be your Hashnode blog's public host, for example `blog.yourname.hashnode.dev`. Do not include `https://` or a trailing slash.
+    - **The variable name matches exactly.** In your workflow file the input is `hashnode_blog_host`, and it should reference the repository variable `vars.HASHNODE_BLOG_HOST`. Confirm both spellings match in Settings → Secrets and variables → Actions → **Variables**.
+    - **Your blog has published posts.** The Hashnode API only returns published articles. Draft posts are not included.
+    - **The blog host is publicly accessible.** Visit `https://gql.hashnode.com` is not needed, but open your blog URL in a browser to confirm it resolves correctly.
+
+    If the host is wrong, update the `HASHNODE_BLOG_HOST` repository variable and re-run the workflow.
+  </Accordion>
+
+  <Accordion title="Required markers were not found in README.md">
+    The action throws `Required markers were not found in README.md` when it cannot locate one or both of the injection markers in your `README.md`.
+
+    Both markers must be present, on their own lines, with exact casing and spelling:
+
+    ```markdown
+    <!-- HASHNODE-CARDS:START -->
+    <!-- HASHNODE-CARDS:END -->
+    ```
+
+    Common mistakes:
+
+    - Extra spaces inside the comment (`<!-- HASHNODE-CARDS: START -->` will not match)
+    - Using a different file name — the action looks for `README.md` in the repository root, not `readme.md` or `Readme.md`
+    - Placing the markers inside a code block, where they are treated as literal text and not matched
+
+    Add the markers to your `README.md`, commit the file, and run the workflow again.
+  </Accordion>
+
+  <Accordion title="Workflow fails with permission denied or 403">
+    A `403` error during the commit or push step means the workflow does not have write access to the repository.
+
+    Add the `permissions` block to your workflow file:
+
+    ```yaml
+    permissions:
+      contents: write
+    ```
+
+    Place it at the top level of the workflow (outside the `jobs` block) to apply it to all jobs, or inside the specific job that runs the action. Without this key, GitHub Actions defaults to read-only `contents` permission, which prevents the `git push` from succeeding.
+
+    After adding the permission, commit the workflow file and trigger the workflow again from the Actions tab.
+  </Accordion>
+
+  <Accordion title="Cards aren't showing in README">
+    If the workflow completed without errors but no cards appear in your README, check each of the following:
+
+    1. **Markers exist in `README.md`.** Confirm `<!-- HASHNODE-CARDS:START -->` and `<!-- HASHNODE-CARDS:END -->` are both present. See the section above for exact syntax.
+    2. **The `cards/` directory was created.** Look in your repository's file tree for a `cards/` folder containing `.svg` files. If it is missing, the generate step may have failed silently — check the workflow run logs in the Actions tab.
+    3. **The workflow ran successfully.** Open the Actions tab, click the most recent run, and expand each step to look for errors. A red step indicates where the failure occurred.
+    4. **The commit was pushed.** The final step in the action logs will say either `No changes to commit` (if articles haven't changed) or confirm the push. If it says no changes, your README already has the latest cards from the previous run.
+  </Accordion>
+
+  <Accordion title="Cover images not rendering in cards">
+    Cover images are embedded directly into each SVG file as base64-encoded JPEG data using a `data:image/jpeg;base64,...` URI. They are not loaded from an external URL at render time.
+
+    This means:
+
+    - GitHub's SVG renderer will display the images correctly — embedded data URIs are supported.
+    - The cards do not depend on the original Hashnode image URL remaining valid after generation.
+    - If a cover image URL is unreachable at generation time, the action will fail during the card generation step with an HTTP error. Check the Actions logs and verify the cover image URL for the affected article is accessible.
+
+    If images appear broken after re-running the workflow, check that the `cards/` directory contains updated `.svg` files and that the commit was pushed successfully.
+  </Accordion>
+
+  <Accordion title='"Invalid stats mode value" error'>
+    This error occurs when the `hashnode_stats_mode` input is set to a value other than the two accepted options.
+
+    `hashnode_stats_mode` only accepts:
+
+    - `"partial"` — calculates stats from the articles fetched in the current run
+    - `"full"` — reserved for future use (stats aggregation not yet implemented; card will show empty values)
+
+    Any other value (including `"Partial"`, `"FULL"`, or a blank string) will cause the action to exit with `Invalid stats mode value: <your value>`.
+
+    Check your workflow file for typos:
+
+    ```yaml
+    - name: Generate Hashnode Cards
+      uses: Saul-Lara/hashnode-cards@v1.0.0
+      with:
+        hashnode_blog_host: ${{ vars.HASHNODE_BLOG_HOST }}
+        hashnode_stats: "true"
+        hashnode_stats_mode: "partial"
+    ```
+
+    If `hashnode_stats` is `"false"` (the default), `hashnode_stats_mode` is never evaluated and can be omitted entirely.
+  </Accordion>
+</AccordionGroup>
+
+<Note>
+  If you've worked through the steps above and still can't resolve the issue, open a bug report at [github.com/Saul-Lara/hashnode-cards/issues](https://github.com/Saul-Lara/hashnode-cards/issues). Include the full workflow run log and your workflow YAML (with any secrets redacted).
+</Note>

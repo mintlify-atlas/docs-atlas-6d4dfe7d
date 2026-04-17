@@ -1,0 +1,145 @@
+---
+title: "How Hashnode Cards generates your README"
+description: "A step-by-step walkthrough of the full pipeline: from the Hashnode GraphQL API fetch through SVG generation to the final README commit."
+---
+
+Each time the workflow runs, Hashnode Cards executes a five-step pipeline entirely within your GitHub Actions environment. No external service is involved — the action fetches your articles, renders SVG cards, and pushes everything back to your repository in a single job.
+
+<Steps>
+  <Step title="Fetch articles from the Hashnode API">
+    The action sends a `POST` request to `https://gql.hashnode.com` with a parameterized GraphQL query. The query uses your `HASHNODE_BLOG_HOST` value and the `MAX_CARDS_TO_GENERATE` limit (default `4`) to retrieve the most recent posts from your publication.
+
+    Each article node returns the following fields:
+
+    ```graphql
+    query {
+      publication(host: "blog.yourname.hashnode.dev") {
+        posts(first: 4) {
+          edges {
+            node {
+              title
+              publishedAt
+              brief
+              url
+              readTimeInMinutes
+              views
+              reactionCount
+              coverImage {
+                url
+              }
+            }
+          }
+        }
+      }
+    }
+    ```
+
+    The response is mapped to a normalized article object. `publishedAt` is formatted as a human-readable date (`April 1, 2025`) and the `brief` field has newlines stripped to keep SVG text clean.
+  </Step>
+
+  <Step title="Generate SVG cards">
+    For each article, the action loads an SVG template that matches the selected `card_type` (`large` uses `simple-card.svg`, `horizontal` uses `horizontal-card.svg`). The template contains placeholder variables that are replaced with live data:
+
+    - `${article.title}` — article title
+    - `${article.publishedAt}` — formatted publication date
+    - `${article.brief}` — article excerpt
+
+    The cover image URL is fetched over HTTP/HTTPS, resized to **540 px wide**, converted to a JPEG at 70% quality using [sharp](https://sharp.pixelplumbing.com/), and embedded directly into the SVG as a base64 data URI:
+
+    ```
+    data:image/jpeg;base64,<base64-encoded-image>
+    ```
+
+    This means the SVG is fully self-contained — no external image requests are made when GitHub renders the card.
+  </Step>
+
+  <Step title="Write cards to the /cards directory">
+    Each generated SVG is written to the `cards/` directory at the root of your repository. If the directory does not exist, the action creates it automatically.
+
+    Files are named sequentially:
+
+    ```
+    cards/hashnode-article-card-1.svg
+    cards/hashnode-article-card-2.svg
+    cards/hashnode-article-card-3.svg
+    cards/hashnode-article-card-4.svg
+    ```
+
+    If the stats card is enabled, an additional file is written:
+
+    ```
+    cards/hashnode-stats-card.svg
+    ```
+  </Step>
+
+  <Step title="Update README.md">
+    The action reads your `README.md` and locates the two required markers using a regex search:
+
+    ```
+    <!-- HASHNODE-CARDS:START -->
+    <!-- HASHNODE-CARDS:END -->
+    ```
+
+    Everything between the markers is replaced with a centered `<p>` block containing one `<picture>` element per card. Each `<picture>` element links to the original Hashnode article:
+
+    ```html
+    <p align="center">
+      <a href="https://blog.yourname.hashnode.dev/article-slug">
+        <picture>
+          <source media="(prefers-color-scheme: light)" srcset="cards/hashnode-article-card-1.svg">
+          <img alt="Hashnode Card 1" src="cards/hashnode-article-card-1.svg">
+        </picture>
+      </a>
+      <a href="https://blog.yourname.hashnode.dev/another-article">
+        <picture>
+          <source media="(prefers-color-scheme: light)" srcset="cards/hashnode-article-card-2.svg">
+          <img alt="Hashnode Card 2" src="cards/hashnode-article-card-2.svg">
+        </picture>
+      </a>
+    </p>
+    ```
+
+    The markers themselves are preserved in the file — only the content between them is replaced. This means you can re-run the workflow at any time and the output will be refreshed in place.
+  </Step>
+
+  <Step title="Commit and push">
+    After writing the SVG files and updating `README.md`, the action stages all changes and creates a commit:
+
+    ```
+    git add cards/*.svg README.md
+    git commit -m ":robot: chore: auto-update README with generated Hashnode cards [skip ci]"
+    git push
+    ```
+
+    The commit is authored by `github-actions[bot]`. If no files changed since the last run (the articles and covers are identical), the action skips the commit entirely.
+
+    <Info>
+      The `[skip ci]` tag in the commit message tells GitHub Actions not to trigger another workflow run for this commit, preventing an infinite loop.
+    </Info>
+  </Step>
+</Steps>
+
+## README output format
+
+After a successful run, the section of your `README.md` between the markers looks like this:
+
+```html
+<!-- HASHNODE-CARDS:START -->
+<p align="center">
+  <a href="https://blog.yourname.hashnode.dev/your-article-slug">
+    <picture>
+      <source media="(prefers-color-scheme: light)" srcset="cards/hashnode-article-card-1.svg">
+      <img alt="Hashnode Card 1" src="cards/hashnode-article-card-1.svg">
+    </picture>
+  </a>
+  <a href="https://blog.yourname.hashnode.dev/another-article-slug">
+    <picture>
+      <source media="(prefers-color-scheme: light)" srcset="cards/hashnode-article-card-2.svg">
+      <img alt="Hashnode Card 2" src="cards/hashnode-article-card-2.svg">
+    </picture>
+  </a>
+</p>
+<!-- HASHNODE-CARDS:END -->
+```
+
+The `<picture>` element uses the `prefers-color-scheme: light` media query as the `<source>`, with the same SVG path as the `<img>` fallback. Both point to the same file — the structure is in place so you can later provide separate dark-mode cards as a `srcset` on a `(prefers-color-scheme: dark)` source without changing the surrounding markup.

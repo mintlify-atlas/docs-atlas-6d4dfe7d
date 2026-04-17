@@ -1,0 +1,115 @@
+---
+title: "Hashnode stats card setup"
+description: "How to enable and configure the stats card that displays aggregated article metrics — reactions, views, and reading time — from your Hashnode blog."
+---
+
+In addition to per-article cards, the action can generate a summary SVG that aggregates key metrics across your blog posts. The stats card is written to `cards/hashnode-stats-card.svg` and is independent of the article card layout chosen with `card_type`.
+
+## Enabling the stats card
+
+Set `hashnode_stats` to `"true"` in your workflow step:
+
+```yaml workflow step
+- name: Generate Hashnode cards
+  uses: Saul-Lara/hashnode-cards@v1
+  with:
+    hashnode_blog_host: "blog.yourname.hashnode.dev"
+    hashnode_stats: "true"
+```
+
+When enabled, the action generates the stats card immediately after the article cards, then commits both to `cards/` in the same automated commit.
+
+## Stats modes
+
+<AccordionGroup>
+  <Accordion title="partial (default)" defaultOpen={true}>
+    Aggregates metrics from only the articles fetched during the current run. The number of articles included is controlled by `max_cards_to_generate` (default: `"4"`).
+
+    The stats card label reads **"Last N articles"**, where N is the count of fetched articles.
+
+    Use `partial` mode when you want the card to reflect your most recent content without triggering additional API requests.
+
+    ```yaml workflow step
+    - name: Generate Hashnode cards
+      uses: Saul-Lara/hashnode-cards@v1
+      with:
+        hashnode_blog_host: "blog.yourname.hashnode.dev"
+        hashnode_stats: "true"
+        hashnode_stats_mode: "partial"
+    ```
+  </Accordion>
+
+  <Accordion title="full (reserved)">
+    The `full` mode is reserved for a future implementation that will paginate through all posts to compute lifetime totals. The aggregation logic for `full` mode is not yet implemented — passing this value will not cause an error, but the generated stats card will display empty values for all metrics.
+
+    <Warning>
+      Do not use `hashnode_stats_mode: "full"` in production workflows. The stats aggregation for this mode is not yet implemented and the card will show no meaningful data.
+    </Warning>
+  </Accordion>
+</AccordionGroup>
+
+## Metrics displayed
+
+The stats card (500×200 px) shows four metrics arranged in a 2×2 grid:
+
+| Metric | Description |
+|--------|-------------|
+| **Articles** | Number of articles included in the aggregation |
+| **Reactions** | Total reaction count across all included articles |
+| **Views** | Total view count across all included articles |
+| **Min** | Total reading time in minutes across all included articles |
+
+The top-right corner of the card also displays a label indicating the scope of the data (e.g., "Last 4 articles").
+
+## Complete workflow example
+
+```yaml .github/workflows/hashnode-cards.yml
+name: Update Hashnode Cards
+
+on:
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+jobs:
+  generate-cards:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate Hashnode cards
+        uses: Saul-Lara/hashnode-cards@v1
+        with:
+          hashnode_blog_host: "blog.yourname.hashnode.dev"
+          max_cards_to_generate: "4"
+          hashnode_stats: "true"
+          hashnode_stats_mode: "partial"
+```
+
+## Embedding the stats card in your README
+
+After the action runs, reference the generated file from your `README.md` using a `<picture>` element. GitHub serves the file directly from your repository, so no external hosting is needed.
+
+```html README.md
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="cards/hashnode-stats-card.svg">
+  <img alt="Hashnode blog stats" src="cards/hashnode-stats-card.svg">
+</picture>
+```
+
+<Tip>
+  Using a `<picture>` element lets you swap in a dark-mode variant in the future without changing any other markup. For now, pointing both `srcset` and `src` at the same file is fine.
+</Tip>
+
+The stats card is saved alongside article cards in the `cards/` directory:
+
+```
+cards/
+├── hashnode-article-card-1.svg
+├── hashnode-article-card-2.svg
+└── hashnode-stats-card.svg
+```

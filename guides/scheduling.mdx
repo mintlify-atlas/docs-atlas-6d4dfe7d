@@ -1,0 +1,109 @@
+---
+title: "Schedule and trigger your workflow"
+description: "Configure cron schedules or manual triggers for your Hashnode Cards workflow, and understand the permissions required for automated commits."
+---
+
+Hashnode Cards can run on a fixed schedule, on demand, or both at the same time. The right choice depends on how often you publish — for most writers, a monthly or weekly schedule is sufficient to keep the README current without burning unnecessary Actions minutes.
+
+## Trigger modes
+
+<Tabs>
+  <Tab title="Scheduled (cron)">
+    The `schedule` trigger uses standard cron syntax to run your workflow automatically. GitHub evaluates cron schedules in UTC.
+
+    ```yaml
+    on:
+      schedule:
+        - cron: "0 0 1 * *"
+    ```
+
+    The five fields in a cron expression map to:
+
+    ```
+    ┌── minute (0–59)
+    │  ┌── hour (0–23)
+    │  │  ┌── day of month (1–31)
+    │  │  │  ┌── month (1–12)
+    │  │  │  │  ┌── day of week (0–6, Sunday = 0)
+    │  │  │  │  │
+    0  0  1  *  *
+    ```
+
+    Common schedules:
+
+    | Frequency | Cron expression | Description                           |
+    | --------- | --------------- | ------------------------------------- |
+    | Monthly   | `0 0 1 * *`     | Midnight UTC on the 1st of each month |
+    | Weekly    | `0 0 * * 0`     | Midnight UTC every Sunday             |
+    | Daily     | `0 0 * * *`     | Midnight UTC every day                |
+
+    <Tip>
+      A monthly schedule (`0 0 1 * *`) is a good default for most Hashnode writers. New articles rarely publish faster than the workflow would run, and it keeps your Actions usage low.
+    </Tip>
+  </Tab>
+
+  <Tab title="Manual trigger">
+    The `workflow_dispatch` trigger adds a **Run workflow** button to the Actions tab in your repository. This lets you regenerate your cards on demand — useful for the first run, after publishing a new article, or after changing configuration inputs.
+
+    ```yaml
+    on:
+      workflow_dispatch:
+    ```
+
+    To trigger the workflow manually:
+
+    1. Go to the **Actions** tab in your repository.
+    2. Select your workflow from the list on the left (for example, **GitHub Readme Hashnode Cards**).
+    3. Click **Run workflow**, choose the branch, and click the green **Run workflow** button.
+
+    The run will appear in the list within a few seconds.
+  </Tab>
+</Tabs>
+
+## Complete workflow example
+
+The following workflow file enables both triggers so you get automatic monthly updates and the ability to run on demand at any time:
+
+```yaml
+name: GitHub Readme Hashnode Cards
+
+on:
+  schedule:
+    - cron: "0 0 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-readme:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate Hashnode Cards
+        uses: Saul-Lara/hashnode-cards@v1.0.0
+        with:
+          hashnode_blog_host: ${{ vars.HASHNODE_BLOG_HOST }}
+          max_cards_to_generate: 4
+```
+
+## Required permissions
+
+The `permissions: contents: write` key is required at the workflow level (or job level) because the action commits generated SVG files and the updated `README.md` back to your repository.
+
+```yaml
+permissions:
+  contents: write
+```
+
+Without this permission, the `git push` step in the action will fail with a `403` error, even though the rest of the pipeline completes successfully.
+
+<Warning>
+  If you omit `permissions: contents: write`, the commit step will fail with a permission denied (403) error. The cards will be generated in the runner's workspace but will not be pushed to your repository.
+</Warning>
+
+GitHub Actions workflows have `read` permission for `contents` by default. The explicit `write` grant is necessary for any workflow that pushes commits, creates tags, or modifies repository files.

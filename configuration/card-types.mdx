@@ -1,0 +1,72 @@
+---
+title: "SVG card layout options"
+description: "Comparison of the large and horizontal article card layouts, including dimensions, field placement, and when to choose each format."
+---
+
+The Hashnode Cards action ships with two article card layouts. Both are self-contained SVG files that embed the article's cover image as a base64-encoded JPEG, so they render correctly anywhere SVGs are displayed — including GitHub README files — without external image requests.
+
+Choose the layout that fits the space where you plan to embed the cards. The `card_type` input controls which template is used at generation time.
+
+## Article card layouts
+
+<Tabs>
+  <Tab title="Large (default)">
+    The large card uses a vertical layout at **320×460 px**. It is the default when `card_type` is omitted.
+
+    **Fields displayed:**
+    - Article title (bold, truncated to one line)
+    - Publication date
+    - Brief/excerpt (up to six lines, overflow hidden)
+    - Cover image (180 px tall, full width, at the bottom of the card)
+
+    **When to use it:**
+    The large card works well in grid-style README layouts where you have two or three cards displayed side by side. Its taller proportions give the cover image visual prominence.
+
+    ```yaml workflow step
+    - name: Generate Hashnode cards
+      uses: Saul-Lara/hashnode-cards@v1
+      with:
+        hashnode_blog_host: "blog.yourname.hashnode.dev"
+        card_type: "large"
+    ```
+  </Tab>
+
+  <Tab title="Horizontal">
+    The horizontal card uses a wide layout at **610×210 px**.
+
+    **Fields displayed:**
+    - Cover image thumbnail (220×160 px, left column)
+    - Article title (bold, clamped to two lines, right column)
+    - Publication date (right column, below title)
+    - Brief/excerpt (up to four lines, right column)
+
+    **When to use it:**
+    The horizontal card is suited to single-column README layouts or anywhere vertical space is limited. Its wider aspect ratio mirrors a typical blog post preview row.
+
+    ```yaml workflow step
+    - name: Generate Hashnode cards
+      uses: Saul-Lara/hashnode-cards@v1
+      with:
+        hashnode_blog_host: "blog.yourname.hashnode.dev"
+        card_type: "horizontal"
+    ```
+  </Tab>
+</Tabs>
+
+## Output file names
+
+Each article card is written to the `cards/` directory at the root of your repository. Files are named sequentially based on the article's position in the fetched list:
+
+```
+cards/
+├── hashnode-article-card-1.svg
+├── hashnode-article-card-2.svg
+├── hashnode-article-card-3.svg
+└── hashnode-article-card-4.svg
+```
+
+The index starts at `1`. If you set `max_cards_to_generate: "6"`, the action produces `hashnode-article-card-1.svg` through `hashnode-article-card-6.svg`.
+
+<Note>
+  Cover images are fetched from their remote URLs, resized to 540 px wide, converted to JPEG at 70% quality, and embedded as a base64 data URI directly inside the SVG. This makes the cards fully portable but increases file size relative to externally-referenced images.
+</Note>

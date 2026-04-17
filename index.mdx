@@ -1,97 +1,52 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Hashnode Cards: SVG article cards for your GitHub README"
+description: "Hashnode Cards is a GitHub Action that fetches your latest Hashnode articles and generates beautiful SVG cards to showcase in your GitHub profile README."
 ---
 
-## Setting up
+Hashnode Cards is a GitHub Action that automatically pulls your latest articles from the Hashnode GraphQL API and renders them as styled SVG cards embedded directly in your GitHub profile README. With a single workflow file and two markers in your README, you get a live, auto-updating showcase of your writing — no external service required.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Set up Hashnode Cards in your repository in under 5 minutes
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Action inputs" icon="sliders" href="/configuration/inputs">
+    Explore all configuration options for the GitHub Action
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Card types" icon="image" href="/configuration/card-types">
+    Choose between large and horizontal SVG card layouts
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="How it works" icon="gears" href="/guides/how-it-works">
+    Understand the full pipeline from API fetch to README update
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## Key features
 
-Everything you need to create world-class documentation.
+<CardGroup cols={2}>
+  <Card title="Hashnode GraphQL API" icon="plug">
+    Fetches your latest articles directly from Hashnode's public GraphQL API — no personal access token needed
+  </Card>
+  <Card title="Two card layouts" icon="table-columns">
+    Generate large vertical cards or compact horizontal cards depending on your README style
+  </Card>
+  <Card title="Stats card" icon="chart-bar">
+    Optionally display a summary card showing total articles, views, reactions, and reading time
+  </Card>
+  <Card title="Automatic README updates" icon="rotate">
+    Commits and pushes updated SVG files and README changes automatically on every run
+  </Card>
+</CardGroup>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## How it works in brief
 
-## Need inspiration?
+Hashnode Cards runs as a composite GitHub Action. On each execution it:
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+1. Fetches your most recent articles from `https://gql.hashnode.com` using your blog host
+2. Downloads and embeds cover images directly into each SVG card
+3. Writes the generated `.svg` files into a `/cards` directory in your repository
+4. Injects `<picture>` elements between your `<!-- HASHNODE-CARDS:START -->` and `<!-- HASHNODE-CARDS:END -->` markers in `README.md`
+5. Commits and pushes all changes with `[skip ci]` to avoid triggering recursive workflow runs
+
+<Note>
+  The action uses your GitHub Actions bot token (`GITHUB_TOKEN`) for commits. No additional secrets are required beyond your Hashnode blog host.
+</Note>

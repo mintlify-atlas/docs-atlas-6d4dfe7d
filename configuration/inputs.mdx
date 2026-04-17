@@ -1,0 +1,82 @@
+---
+title: "Action inputs reference"
+description: "Complete reference for all inputs accepted by the Hashnode Cards GitHub Action, including types, defaults, and a full workflow example."
+---
+
+This page documents every input the Hashnode Cards action accepts. Inputs are passed through the `with:` block of your workflow step. Only `hashnode_blog_host` is required — all other inputs have defaults that work out of the box.
+
+## Inputs
+
+<ParamField path="hashnode_blog_host" type="string" required>
+  The hostname of your Hashnode blog. This is the subdomain shown in your Hashnode dashboard under **Blog Settings → Domain**.
+
+  Example: `blog.yourname.hashnode.dev`
+</ParamField>
+
+<ParamField path="max_cards_to_generate" type="string" default="4">
+  The maximum number of article cards to generate. The action fetches your latest posts and generates one SVG card per article, up to this limit.
+
+  Accepted values: any positive integer as a string, e.g. `"4"`, `"6"`, `"10"`.
+</ParamField>
+
+<ParamField path="card_type" type="string" default="large">
+  The SVG layout to use for article cards. Two layouts are available.
+
+  Accepted values:
+  - `"large"` — vertical card (320×460 px), cover image at the bottom
+  - `"horizontal"` — wide card (610×210 px), thumbnail on the left with text on the right
+</ParamField>
+
+<ParamField path="hashnode_stats" type="string" default="false">
+  When set to `"true"`, the action generates an additional `hashnode-stats-card.svg` file in `cards/` that displays aggregated metrics for your blog.
+
+  Accepted values: `"true"` or `"false"`.
+</ParamField>
+
+<ParamField path="hashnode_stats_mode" type="string" default="partial">
+  Controls which articles are included when computing the stats card metrics.
+
+  Accepted values:
+  - `"partial"` — aggregates stats from the articles fetched in the current run (controlled by `max_cards_to_generate`)
+  - `"full"` — reserved for future use; the stats aggregation logic for this mode is not yet implemented, so the generated card will display empty values
+
+  <Note>
+    This input has no effect unless `hashnode_stats` is set to `"true"`.
+  </Note>
+</ParamField>
+
+## Complete workflow example
+
+The snippet below shows all inputs in use. Copy it into `.github/workflows/hashnode-cards.yml` and adjust the values for your blog.
+
+```yaml .github/workflows/hashnode-cards.yml
+name: Update Hashnode Cards
+
+on:
+  schedule:
+    - cron: "0 0 * * *"   # runs daily at midnight UTC
+  workflow_dispatch:        # allows manual runs from the Actions tab
+
+jobs:
+  generate-cards:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate Hashnode cards
+        uses: Saul-Lara/hashnode-cards@v1
+        with:
+          hashnode_blog_host: "blog.yourname.hashnode.dev"
+          max_cards_to_generate: "6"
+          card_type: "large"
+          hashnode_stats: "true"
+          hashnode_stats_mode: "partial"
+```
+
+<Tip>
+  The action automatically commits the generated SVG files and updates your `README.md`. Make sure the workflow has `contents: write` permission so the commit step succeeds.
+</Tip>

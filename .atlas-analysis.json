@@ -1,0 +1,42 @@
+{
+  "projectType": "general",
+  "projectName": "Hashnode Cards",
+  "projectDescription": "A GitHub Action that automatically fetches your latest Hashnode articles and generates SVG cards to display in your GitHub profile README.",
+  "theme": "luma",
+  "primaryColor": "#94cb04",
+  "lightColor": "#545454",
+  "darkColor": null,
+  "navigation": {
+    "groups": [
+      {
+        "group": "Get Started",
+        "pages": ["introduction", "quickstart"]
+      },
+      {
+        "group": "Configuration",
+        "pages": ["configuration/inputs", "configuration/card-types", "configuration/stats-card"]
+      },
+      {
+        "group": "Guides",
+        "pages": ["guides/how-it-works", "guides/scheduling", "guides/troubleshooting"]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Fetches latest articles from the Hashnode GraphQL API",
+    "Generates customizable SVG article cards (large and horizontal layouts)",
+    "Optional Hashnode stats card with article count, views, reactions, and reading time",
+    "Marker-based README injection using <!-- HASHNODE-CARDS:START/END --> comments",
+    "Automatic commit and push of generated cards and updated README",
+    "Configurable number of cards and stats calculation mode (partial or full)"
+  ],
+  "publicApiSurface": [
+    "input: hashnode_blog_host — Hashnode blog host (required)",
+    "input: max_cards_to_generate — Maximum number of article cards to generate (default: 4)",
+    "input: card_type — Card layout: 'large' or 'horizontal' (default: 'large')",
+    "input: hashnode_stats — Enable stats card generation: 'true' or 'false' (default: 'false')",
+    "input: hashnode_stats_mode — Stats calculation mode: 'partial' or 'full' (default: 'partial')",
+    "README markers: <!-- HASHNODE-CARDS:START --> and <!-- HASHNODE-CARDS:END -->",
+    "Output directory: /cards/*.svg in the consumer repository"
+  ]
+}

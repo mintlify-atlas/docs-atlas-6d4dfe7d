@@ -1,0 +1,43 @@
+---
+title: "What is Hashnode Cards?"
+description: "Hashnode Cards is a GitHub Action that queries the Hashnode GraphQL API and generates self-contained SVG cards for your GitHub profile README."
+---
+
+Hashnode Cards is a GitHub Action that automatically turns your published Hashnode articles into styled SVG cards and keeps your GitHub profile README up to date. You add two comment markers to your README, create a workflow file, and the action handles everything else — fetching articles, generating SVGs, and committing the results.
+
+## Why use it
+
+A GitHub profile README is often the first thing visitors see when they land on your profile. Hashnode Cards lets you surface your latest writing directly on that page without manually copying links or maintaining a separate list. Every time the workflow runs, it overwrites the previous cards with fresh content from your Hashnode blog.
+
+## What it generates
+
+The action produces two categories of output files, all stored in the `cards/` directory of your repository:
+
+**Article cards** — one SVG file per article, named sequentially (`hashnode-article-card-1.svg`, `hashnode-article-card-2.svg`, …). Two layouts are available:
+
+- `large` (default) — a vertical 320×460 px card with title, date, excerpt, and cover image
+- `horizontal` — a wide 610×210 px card with a thumbnail on the left and text on the right
+
+**Stats card** (optional) — a single 500×200 px SVG (`hashnode-stats-card.svg`) showing aggregated article count, reactions, views, and total reading time.
+
+## How the README is updated
+
+The action injects `<picture>` elements between two HTML comment markers in your `README.md`:
+
+```markdown
+<!-- HASHNODE-CARDS:START -->
+<!-- HASHNODE-CARDS:END -->
+```
+
+On every run the content between the markers is replaced with a fresh set of cards. The markers remain in the file so the action can find and update the section on the next run.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Set up Hashnode Cards in your repository step by step
+  </Card>
+  <Card title="Action inputs" icon="sliders" href="/configuration/inputs">
+    Browse all configuration options and their defaults
+  </Card>
+</CardGroup>
